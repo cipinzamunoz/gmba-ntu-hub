@@ -52,7 +52,6 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;text-wrap:balance}
 .pi.big{min-height:170px}.pi.big h2{font-size:clamp(32px,3.6vw,44px)}
 .pi{z-index:2}.info{cursor:default}.info:hover{transform:rotate(var(--r,0deg))}
 @media(max-width:860px){.pi.big{grid-column:1/-1;order:-1;min-height:0}.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.light{grid-column:1/-1;order:-2;width:min(260px,62%);margin:0 auto}.col{display:contents}}
-.admin{position:absolute;right:14px;bottom:12px;color:#8a93b8;font-size:13px;text-decoration:none;padding:12px;opacity:.6}.admin:hover{opacity:1}
 @media(max-width:420px){.pi{padding:24px 12px 12px;min-height:118px}.pi p{font-size:18px}}
 </style>
 <main class="board" id="home">
@@ -123,7 +122,6 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;text-wrap:balance}
       <a class="pi" href="#archive" style="background:var(--b);--r:1.8deg;--mag:#e0483e"><h2>Archive</h2><p>Every past event, by semester</p><small>Tap to open →</small></a>
     </div>
   </div>
-  <a id="admin" class="admin" href="#" hidden aria-label="Edit content (council only)">✏️ Edit</a>
 </main>
 
 <style>
@@ -195,7 +193,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;text-wrap:balance}
 .search{min-height:44px;width:min(100%,300px);border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:0 18px;font:16px "Plus Jakarta Sans",sans-serif}
 .term{margin-top:22px}.term h3{font:700 30px Caveat,cursive;color:var(--night2)}
 .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:14px;padding:11px 0;border-top:1px solid var(--line);align-items:baseline}
-.row b{font-weight:600}.row span{color:var(--mute);font-size:14px}
+.row b{font-weight:600}.adesc{margin:4px 0 0;font-size:15px;color:#454a5c}.alink{display:inline-block;margin-top:4px;font-size:14px;font-weight:700;color:var(--night2)}.row span{color:var(--mute);font-size:14px}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="panel" id="p-archive" hidden><div class="sheet" role="dialog" aria-labelledby="h-ar">
@@ -242,7 +240,6 @@ const CONFIG = {
   eventsCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnEQr0NdfWUTNCFkKhUfLzgOBpehBTgdnu2wiR5TVuA_54A8zn5WnUDPtIT_9HlT3TUTZakdd-bAaA/pub?single=true&output=csv&gid=0",       // "Events" tab → File > Share > Publish to web > CSV
   birthdaysCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnEQr0NdfWUTNCFkKhUfLzgOBpehBTgdnu2wiR5TVuA_54A8zn5WnUDPtIT_9HlT3TUTZakdd-bAaA/pub?single=true&output=csv&gid=1687569557",    // optional: "Birthdays" tab CSV (otherwise the list below is used)
   wallCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnEQr0NdfWUTNCFkKhUfLzgOBpehBTgdnu2wiR5TVuA_54A8zn5WnUDPtIT_9HlT3TUTZakdd-bAaA/pub?single=true&output=csv&gid=537156696",         // optional: tab with ONLY approved public comments, published as CSV
-  adminSheet: "https://docs.google.com/spreadsheets/d/19ymz3HKA-W6UTdFtYPP_dZiBtUvT2ztEgV2I0TYvnLI/edit",      // YOUR Google Sheet link: shows a small "Edit" pencil only useful to you
   birthdayForm: "https://docs.google.com/forms/d/e/1FAIpQLSdeoHhYhbwbNoAJeBvQC2axxStjadhIOkWxnPtwWSJwi0MlcQ/viewform",    // Google Form link to add birthdays
   suggestionForm: {    // Google Form for suggestions (see setup guide)
     action: "https://docs.google.com/forms/d/e/1FAIpQLSd1N__MrByxsA9YhGTK9JW3J0_CYAwLyB6QoAjU3-QVVKK4qw/formResponse",        // https://docs.google.com/forms/d/e/XXXX/formResponse
@@ -267,7 +264,7 @@ const first = n => String(n).split(/[\s(]/)[0];
 
 function parseDate(s){ s=String(s||"").trim(); let m;
   if (m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)) return new Date(+m[1],m[2]-1,+m[3]);
-  if (m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/)) return +m[1]>12 ? new Date(+m[3],m[2]-1,+m[1]) : new Date(+m[3],m[1]-1,+m[2]);
+  if (m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/)) return new Date(+m[3],m[2]-1,+m[1]);
   return null; }
 function parseMD(s){ s=String(s||"").trim(); let m;
   if (m=s.match(/^\d{4}[-\/.](\d{1,2})[-\/.](\d{1,2})/)) return [+m[1],+m[2]];
@@ -351,7 +348,7 @@ function renderPast(){
   const q=$("#q").value.trim().toLowerCase();
   const past=EVENTS.filter(e=>e.date<today&&(!q||[e.title,e.location,e.category,e.description].join(" ").toLowerCase().includes(q))).sort((a,b)=>b.date-a.date);
   const g={}; past.forEach(e=>(g[term(e.date)]||=[]).push(e));
-  $("#past").innerHTML = Object.keys(g).length ? Object.entries(g).map(([t,es])=>`<div class="term"><h3>${esc(t)}</h3>${es.map(e=>`<div class="row"><span>${esc(MON[e.date.getMonth()]+" "+e.date.getDate()+", "+e.date.getFullYear())}</span><div><b>${esc(e.title)}</b>${e.location?`<br><span>${esc(e.location)}</span>`:""}</div><span class="tag">${esc(e.category)}</span></div>`).join("")}</div>`).join("") : `<div class="empty" style="margin-top:20px">${q?"No past events match your search.":"Past events will appear here."}</div>`;
+  $("#past").innerHTML = Object.keys(g).length ? Object.entries(g).map(([t,es])=>`<div class="term"><h3>${esc(t)}</h3>${es.map(e=>`<div class="row"><span>${esc(MON[e.date.getMonth()]+" "+e.date.getDate()+", "+e.date.getFullYear())}</span><div><b>${esc(e.title)}</b>${(e.time||e.location)?`<br><span>${esc([e.time,e.location].filter(Boolean).join(" · "))}</span>`:""}${e.description?`<p class="adesc">${esc(e.description)}</p>`:""}${/^https:\/\//.test(e.link)?`<a class="alink" href="${esc(e.link)}" target="_blank" rel="noopener">More info →</a>`:""}</div><span class="tag">${esc(e.category)}</span></div>`).join("")}</div>`).join("") : `<div class="empty" style="margin-top:20px">${q?"No past events match your search.":"Past events will appear here."}</div>`;
 }
 function renderWall(){
   $("#wall").innerHTML = WALL.map(t=>`<div>${esc(t)}</div>`).join("") || `<p class="note-s">Be the first to leave an idea!</p>`;
@@ -388,7 +385,6 @@ $("#nextM").addEventListener("click",()=>{ view=new Date(view.getFullYear(),view
 $("#q").addEventListener("input",renderPast);
 const setLink=(sel,url)=>document.querySelectorAll(sel).forEach(el=>{ if(/^https:\/\//.test(url)){el.href=url;el.target="_blank";el.rel="noopener";} else el.addEventListener("click",ev=>{ev.preventDefault(); el.textContent="Form coming soon";}); });
 setLink(".fBday",CONFIG.birthdayForm);
-if (/^https:\/\//.test(CONFIG.adminSheet)) { const a=$("#admin"); a.href=CONFIG.adminSheet; a.target="_blank"; a.rel="noopener"; a.hidden=false; }
 route(); load();
 }
 </script>
