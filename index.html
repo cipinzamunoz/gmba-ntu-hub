@@ -239,14 +239,14 @@ textarea{min-height:150px;resize:vertical;background:#fff9c4 repeating-linear-gr
 {
 // ====== CONFIG: paste your Google links here ======
 const CONFIG = {
-  eventsCsv: "",       // "Events" tab → File > Share > Publish to web > CSV
-  birthdaysCsv: "",    // optional: "Birthdays" tab CSV (otherwise the list below is used)
-  wallCsv: "",         // optional: tab with ONLY approved public comments, published as CSV
-  adminSheet: "",      // YOUR Google Sheet link: shows a small "Edit" pencil only useful to you
-  birthdayForm: "",    // Google Form link to add birthdays
+  eventsCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnEQr0NdfWUTNCFkKhUfLzgOBpehBTgdnu2wiR5TVuA_54A8zn5WnUDPtIT_9HlT3TUTZakdd-bAaA/pub?single=true&output=csv&gid=0",       // "Events" tab → File > Share > Publish to web > CSV
+  birthdaysCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnEQr0NdfWUTNCFkKhUfLzgOBpehBTgdnu2wiR5TVuA_54A8zn5WnUDPtIT_9HlT3TUTZakdd-bAaA/pub?single=true&output=csv&gid=1687569557",    // optional: "Birthdays" tab CSV (otherwise the list below is used)
+  wallCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnEQr0NdfWUTNCFkKhUfLzgOBpehBTgdnu2wiR5TVuA_54A8zn5WnUDPtIT_9HlT3TUTZakdd-bAaA/pub?single=true&output=csv&gid=537156696",         // optional: tab with ONLY approved public comments, published as CSV
+  adminSheet: "https://docs.google.com/spreadsheets/d/19ymz3HKA-W6UTdFtYPP_dZiBtUvT2ztEgV2I0TYvnLI/edit",      // YOUR Google Sheet link: shows a small "Edit" pencil only useful to you
+  birthdayForm: "https://docs.google.com/forms/d/e/1FAIpQLSdeoHhYhbwbNoAJeBvQC2axxStjadhIOkWxnPtwWSJwi0MlcQ/viewform",    // Google Form link to add birthdays
   suggestionForm: {    // Google Form for suggestions (see setup guide)
-    action: "",        // https://docs.google.com/forms/d/e/XXXX/formResponse
-    name: "", id: "", text: "", pub: ""   // entry.123456 ids of each question
+    action: "https://docs.google.com/forms/d/e/1FAIpQLSd1N__MrByxsA9YhGTK9JW3J0_CYAwLyB6QoAjU3-QVVKK4qw/formResponse",        // https://docs.google.com/forms/d/e/XXXX/formResponse
+    name: "entry.1443969855", id: "entry.1483556153", text: "entry.520159919", pub: "entry.493736986"   // entry.123456 ids of each question
   }
 };
 // R15 birthdays (from the class directory: name, Chinese name, month, day, nationality)
@@ -267,7 +267,7 @@ const first = n => String(n).split(/[\s(]/)[0];
 
 function parseDate(s){ s=String(s||"").trim(); let m;
   if (m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)) return new Date(+m[1],m[2]-1,+m[3]);
-  if (m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)) return new Date(+m[3],m[1]-1,+m[2]);
+  if (m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/)) return +m[1]>12 ? new Date(+m[3],m[2]-1,+m[1]) : new Date(+m[3],m[1]-1,+m[2]);
   return null; }
 function parseMD(s){ s=String(s||"").trim(); let m;
   if (m=s.match(/^\d{4}[-\/.](\d{1,2})[-\/.](\d{1,2})/)) return [+m[1],+m[2]];
@@ -281,7 +281,7 @@ function csv(text){ const rows=[]; let row=[],f="",q=false;
   if (f||row.length){row.push(f);rows.push(row)}
   const h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());
   return rows.filter(r=>r.some(x=>x.trim())).map(r=>{const o={};h.forEach((k,i)=>o[k]=(r[i]||"").trim());return o;}); }
-const pick = (o,...keys) => { for (const k of Object.keys(o)) if (keys.some(w=>k.includes(w))) return o[k]; return ""; };
+const pick = (o,...keys) => { for (const w of keys) if (w in o) return o[w]; for (const k of Object.keys(o)) if (keys.some(w=>k.includes(w))) return o[k]; return ""; };
 const getCsv = async url => { if (!url) throw 0; const r = await fetch(url); if (!r.ok) throw 0; return csv(await r.text()); };
 
 const SAMPLE_WALL = ["More events on the weekends!","A fridge in the lounge, please","Alumni network list by industry","Snacks during midterms","Hybrid seminars for working students","More trips to explore Taiwan"];
@@ -292,9 +292,12 @@ async function load(){
   try { EVENTS=(await getCsv(CONFIG.eventsCsv)).filter(o=>!/^(no|hide|false)$/i.test(pick(o,"approved","show"))).map(o=>({title:pick(o,"title","event"),date:parseDate(pick(o,"date")),time:pick(o,"time"),location:pick(o,"location","place","where"),category:pick(o,"category","type")||"Other",description:pick(o,"description","details"),link:pick(o,"link","url")})).filter(e=>e.title&&e.date) }
   catch(e){ EVENTS=[]; }
   BDAYS = BIRTHDAYS.map(([name,cn,m,d,country])=>({name,cn,m,d,country}));
-  try { const extra=(await getCsv(CONFIG.birthdaysCsv)).map(o=>{const p=parseMD(pick(o,"birthday","birth"));return p&&{name:pick(o,"name"),cn:pick(o,"chinese"),m:p[0],d:p[1],country:pick(o,"country","nationality")}}).filter(b=>b&&b.name);
-        const seen=new Set(BDAYS.map(b=>b.name.toLowerCase())); extra.forEach(b=>{ if(!seen.has(b.name.toLowerCase())) BDAYS.push(b); }); } catch(e){}
-  try { WALL=(await getCsv(CONFIG.wallCsv)).map(o=>Object.values(o).filter(Boolean).pop()).filter(Boolean); sampleWall=false; } catch(e){ WALL=SAMPLE_WALL; }
+  try { const rows=(await getCsv(CONFIG.birthdaysCsv)).map(o=>{
+          const mo=MONTHS.findIndex(x=>x.toLowerCase()===String(o["birth month"]||"").trim().toLowerCase())+1, dy=parseInt(o["birth day"]);
+          const p = mo&&dy ? [mo,dy] : parseMD(pick(o,"birthday"));
+          return p&&{name:o["name"]||"",cn:o["chinese name"]||"",m:p[0],d:p[1],country:o["nationality"]||""}; }).filter(b=>b&&b.name);
+        if (rows.length) BDAYS=rows; } catch(e){}
+  try { WALL=(await getCsv(CONFIG.wallCsv)).map(o=>o["comment"]||Object.values(o).filter(Boolean).pop()).filter(Boolean); sampleWall=false; } catch(e){ WALL=SAMPLE_WALL; }
   render();
 }
 
