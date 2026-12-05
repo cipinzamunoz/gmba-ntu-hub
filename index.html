@@ -50,6 +50,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;text-wrap:balance}
 .pi.big{min-height:170px}.pi.big h2{font-size:clamp(32px,3.6vw,44px)}
 .pi{z-index:2}.info{cursor:default}.info:hover{transform:rotate(var(--r,0deg))}
 @media(max-width:860px){.pi.big{grid-column:1/-1;order:-1;min-height:0}.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.light{grid-column:1/-1;order:-2;width:min(260px,62%);margin:0 auto}.col{display:contents}}
+.admin{position:absolute;right:14px;bottom:12px;color:#8a93b8;font-size:13px;text-decoration:none;padding:12px;opacity:.6}.admin:hover{opacity:1}
 @media(max-width:420px){.pi{padding:24px 12px 12px;min-height:118px}.pi p{font-size:18px}}
 </style>
 <main class="board" id="home">
@@ -94,6 +95,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;text-wrap:balance}
       <a class="pi" href="#archive" style="background:var(--b);--r:1.8deg;--mag:#e0483e"><h2>Archive</h2><p>Every past event, by semester</p><small>Tap to open →</small></a>
     </div>
   </div>
+  <a id="admin" class="admin" href="#" hidden aria-label="Edit content (council only)">✏️ Edit</a>
 </main>
 
 <style>
@@ -121,7 +123,6 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;text-wrap:balance}
   <a class="x" href="#" aria-label="Close">×</a>
   <div class="shead"><div><h2 id="h-ev">Upcoming events</h2><div class="note-s" id="srcNote"></div></div><div class="chips" id="chips"></div></div>
   <div class="grid" id="upcoming"></div>
-  <p style="margin:26px 0 0"><a class="btn fEvent" href="#">+ Add an event</a></p>
 </div></section>
 
 <style>
@@ -213,7 +214,7 @@ const CONFIG = {
   eventsCsv: "",       // "Events" tab → File > Share > Publish to web > CSV
   birthdaysCsv: "",    // optional: "Birthdays" tab CSV (otherwise the list below is used)
   wallCsv: "",         // optional: tab with ONLY approved public comments, published as CSV
-  eventForm: "",       // Google Form link to add events
+  adminSheet: "",      // YOUR Google Sheet link: shows a small "Edit" pencil only useful to you
   birthdayForm: "",    // Google Form link to add birthdays
   suggestionForm: {    // Google Form for suggestions (see setup guide)
     action: "",        // https://docs.google.com/forms/d/e/XXXX/formResponse
@@ -255,25 +256,13 @@ function csv(text){ const rows=[]; let row=[],f="",q=false;
 const pick = (o,...keys) => { for (const k of Object.keys(o)) if (keys.some(w=>k.includes(w))) return o[k]; return ""; };
 const getCsv = async url => { if (!url) throw 0; const r = await fetch(url); if (!r.ok) throw 0; return csv(await r.text()); };
 
-const SAMPLE_EVENTS = [
-  [-80,"Welcome Party for R15","Social","19:00","Tea Lounge, NTU","Meet the new GMBA classmates over bubble tea and snacks."],
-  [-66,"Mid-Autumn BBQ by the river","Culture","17:30","Gongguan Riverside Park","Grill, pomelos and mooncakes."],
-  [-45,"Case competition kickoff","Academic","13:00","Management Bldg 2","Teams, rules and timeline for the semester challenge."],
-  [-35,"Halloween night","Social","20:00","Xinyi District","Costumes mandatory, best one wins."],
-  [-27,"Jiufen & Shifen day trip","Trip","08:30","NTU main gate","Old streets, sky lanterns and the waterfall."],
-  [-9,"Thanksgiving potluck","Culture","18:30","Student Activity Center","Bring a dish from your home country."],
-  [4,"Career talk: Consulting in Asia","Career","14:00","Management Bldg 1, Room 302","Alumni share how they landed roles in Taipei and Singapore."],
-  [8,"Yangmingshan hike","Trip","08:00","MRT Jiantan Station, Exit 1","Easy trail with hot springs after."],
-  [14,"Christmas & year-end party","Social","19:30","Gongguan rooftop","Secret Santa — budget NT$500."],
-  [40,"Lunar New Year dinner","Culture","18:00","Xinyi A4","Celebrate together before the break."]
-].map(([o,title,category,time,location,description])=>({title,category,time,location,description,link:"",date:addD(o)}));
 const SAMPLE_WALL = ["More events on the weekends!","A fridge in the lounge, please","Alumni network list by industry","Snacks during midterms","Hybrid seminars for working students","More trips to explore Taiwan"];
 
-let EVENTS=[], BDAYS=[], WALL=[], sampleEv=true, sampleWall=true, cat="All", view=new Date(today.getFullYear(),today.getMonth(),1);
+let EVENTS=[], BDAYS=[], WALL=[], sampleWall=true, cat="All", view=new Date(today.getFullYear(),today.getMonth(),1);
 
 async function load(){
-  try { EVENTS=(await getCsv(CONFIG.eventsCsv)).filter(o=>!/^(no|hide|false)$/i.test(pick(o,"approved","show"))).map(o=>({title:pick(o,"title","event"),date:parseDate(pick(o,"date")),time:pick(o,"time"),location:pick(o,"location","place","where"),category:pick(o,"category","type")||"Other",description:pick(o,"description","details"),link:pick(o,"link","url")})).filter(e=>e.title&&e.date); sampleEv=false; }
-  catch(e){ EVENTS=SAMPLE_EVENTS; }
+  try { EVENTS=(await getCsv(CONFIG.eventsCsv)).filter(o=>!/^(no|hide|false)$/i.test(pick(o,"approved","show"))).map(o=>({title:pick(o,"title","event"),date:parseDate(pick(o,"date")),time:pick(o,"time"),location:pick(o,"location","place","where"),category:pick(o,"category","type")||"Other",description:pick(o,"description","details"),link:pick(o,"link","url")})).filter(e=>e.title&&e.date) }
+  catch(e){ EVENTS=[]; }
   BDAYS = BIRTHDAYS.map(([name,cn,m,d,country])=>({name,cn,m,d,country}));
   try { const extra=(await getCsv(CONFIG.birthdaysCsv)).map(o=>{const p=parseMD(pick(o,"birthday","birth"));return p&&{name:pick(o,"name"),cn:pick(o,"chinese"),m:p[0],d:p[1],country:pick(o,"country","nationality")}}).filter(b=>b&&b.name);
         const seen=new Set(BDAYS.map(b=>b.name.toLowerCase())); extra.forEach(b=>{ if(!seen.has(b.name.toLowerCase())) BDAYS.push(b); }); } catch(e){}
@@ -294,11 +283,11 @@ function render(){
   const bs = BDAYS.map(b=>({...b,next:nextBday(b)})).sort((a,b)=>a.next-b.next), nb=bs[0];
   $("#tBday").textContent = nb ? (daysTo(nb.next)===0 ? `Happy birthday ${first(nb.name)}! 🎂` : `Next: ${first(nb.name)}, ${when(daysTo(nb.next))}`) : "Add yours!";
 
-  $("#srcNote").textContent = sampleEv ? "Sample events — connect your Google Sheet to show real ones." : "";
+  $("#srcNote").textContent = "";
   const cats = ["All",...new Set(EVENTS.map(e=>e.category))];
   $("#chips").innerHTML = cats.map(c=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list = up.filter(e=>cat==="All"||e.category===cat);
-  $("#upcoming").innerHTML = list.length ? list.map(e=>`<article class="ev"><span class="date">${esc(fmt(e.date))}${e.time?" · "+esc(e.time):""}</span><h3>${esc(e.title)}</h3>${e.description?`<p>${esc(e.description)}</p>`:""}${e.location?`<p>📍 ${esc(e.location)}</p>`:""}<span class="tag">${esc(e.category)}</span>${/^https:\/\//.test(e.link)?`<a href="${esc(e.link)}" target="_blank" rel="noopener">More info / sign up →</a>`:""}</article>`).join("") : `<div class="empty">No upcoming events here yet.</div>`;
+  $("#upcoming").innerHTML = list.length ? list.map(e=>`<article class="ev"><span class="date">${esc(fmt(e.date))}${e.time?" · "+esc(e.time):""}</span><h3>${esc(e.title)}</h3>${e.description?`<p>${esc(e.description)}</p>`:""}${e.location?`<p>📍 ${esc(e.location)}</p>`:""}<span class="tag">${esc(e.category)}</span>${/^https:\/\//.test(e.link)?`<a href="${esc(e.link)}" target="_blank" rel="noopener">More info / sign up →</a>`:""}</article>`).join("") : `<div class="empty">No events scheduled yet — stay tuned! ✨</div>`;
 
   renderCal(); renderBdays(bs); renderPast(); renderWall();
 }
@@ -367,7 +356,8 @@ $("#prev").addEventListener("click",()=>{ view=new Date(view.getFullYear(),view.
 $("#nextM").addEventListener("click",()=>{ view=new Date(view.getFullYear(),view.getMonth()+1,1); renderCal(); });
 $("#q").addEventListener("input",renderPast);
 const setLink=(sel,url)=>document.querySelectorAll(sel).forEach(el=>{ if(/^https:\/\//.test(url)){el.href=url;el.target="_blank";el.rel="noopener";} else el.addEventListener("click",ev=>{ev.preventDefault(); el.textContent="Form coming soon";}); });
-setLink(".fEvent",CONFIG.eventForm); setLink(".fBday",CONFIG.birthdayForm);
+setLink(".fBday",CONFIG.birthdayForm);
+if (/^https:\/\//.test(CONFIG.adminSheet)) { const a=$("#admin"); a.href=CONFIG.adminSheet; a.target="_blank"; a.rel="noopener"; a.hidden=false; }
 route(); load();
 }
 </script>
